@@ -14,7 +14,7 @@
     ['mix','믹싱 · 마스터링','오찬우 (Chief Audio Engineer)','메인 콘솔룸, SSL Big Six'],
     ['score','악보 · 총보','채보팀 (밴드 스코어·피아노·스트링)','세컨룸'],
     ['video','영상 촬영','촬영감독, 영상팀','H홀, 공연장'],
-    ['dist','유통 · 발매','테넷 유통 대행 (멜론·지니·스포티파이·애플뮤직)','해당 없음'],
+    ['dist','유통 · 발매','테넷 유통 대행 (멜론, 지니, 스포티파이, 애플뮤직)','해당 없음'],
     ['live','공연 · 쇼케이스','임혜림 (연출), 민요한 (밴드마스터), 홍보팀','자체 기획 공연 무대'],
     ['room','리허설 공간','H홀 합주실 (트리플 방음), MIMM 연습실 8룸','지하 H홀, 돌곶이로22길 MIMM'],
     ['data','AI 음성 데이터','성우·보컬 풀, 트리플 방음 부스','보컬 부스, 메인 콘솔룸'],
@@ -83,6 +83,8 @@
     if(!btn||!nav)return;
     btn.addEventListener('click',function(){setOpen(!open)});
     nav.addEventListener('click',function(e){if(e.target.closest('a'))setOpen(false)});
+    /* 키보드 초점이 메뉴 밖으로 나가면 닫는다. 열린 메뉴가 뒤 요소를 가리지 않게 */
+    bar.addEventListener('focusout',function(e){if(open&&e.relatedTarget&&!bar.contains(e.relatedTarget))setOpen(false)});
     document.addEventListener('keydown',function(e){if(e.key==='Escape'&&open){setOpen(false);btn.focus()}});
     if(window.matchMedia){
       var wide=window.matchMedia('(min-width:921px)');
@@ -102,17 +104,25 @@
 
   /* 작업 조명: 차가운 조명 사진 위로 따뜻한 조명 사진을 겹친다 */
   function mountLamp(){
-    var hero=$('#hero'),lamp=$('#lamp');
+    var hero=$('#hero'),lamp=$('#lamp'),warm=$('#warm');
     if(!hero||!lamp)return;
+    var touched=false,timer=0;
     function set(on){hero.classList.toggle('lit',on);lamp.setAttribute('aria-pressed',String(on))}
+    /* 따뜻한 사진이 다 온 뒤에 켜야 페이드가 보인다. 느린 연결에서 사진이 툭 나타나지 않게 */
+    function autoOn(){if(!touched)timer=setTimeout(function(){if(!touched)set(true)},1100)}
     var calm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var auto=calm?0:setTimeout(function(){set(true)},1100);
-    lamp.addEventListener('click',function(){clearTimeout(auto);set(!hero.classList.contains('lit'))});
+    if(!calm){
+      if(warm&&warm.complete&&!warm.naturalWidth)lamp.hidden=true;
+      else if(!warm||warm.complete)autoOn();
+      else{warm.addEventListener('load',autoOn);warm.addEventListener('error',function(){lamp.hidden=true})}
+    }
+    lamp.addEventListener('click',function(){touched=true;clearTimeout(timer);set(!hero.classList.contains('lit'))});
   }
 
   /* 인앱 브라우저(카카오톡·인스타·페이스북·네이버·라인) → 기본 브라우저 안내 */
   function inAppName(ua){
     if(/KAKAOTALK/i.test(ua))return '카카오톡';
+    if(/Barcelona|Threads/i.test(ua))return '스레드';
     if(/Instagram/i.test(ua))return '인스타그램';
     if(/FBAN|FBAV/i.test(ua))return '페이스북';
     if(/NAVER\(inapp/i.test(ua))return '네이버 앱';
@@ -126,26 +136,39 @@
     var name=inAppName(ua)||(forced?'카카오톡':'');
     if(!name)return;
     var android=forced?forced==='android':/Android/i.test(ua);
+    /* 카카오톡은 자체 스킴으로 두 OS 모두 기본 브라우저를 바로 연다 */
+    var kakao=!forced&&/KAKAOTALK/i.test(ua);
     var bar=el('div',{'class':'inapp',role:'region','aria-label':'브라우저 안내'});
-    var msg=el('p',{},android
-      ?name+' 안에서 열렸습니다. Chrome에서 열면 영상과 문의 버튼이 제대로 동작합니다.'
-      :name+' 안에서 열렸습니다. 주소를 복사해 Safari에 붙여 넣으면 영상과 문의 버튼이 제대로 동작합니다.');
-    var go=el('button',{'class':'go',type:'button'},android?'Chrome으로 열기':'주소 복사');
+    var msg=el('p',{},name+' 안에서는 소개서 내려받기 같은 일부 기능이 막힐 수 있습니다. '
+      +(kakao?'기본 브라우저에서 열어 주세요.':android?'Chrome에서 열어 주세요.':'주소를 복사해 Safari에서 열어 주세요.'));
+    var go=el('button',{'class':'go',type:'button'},kakao?'기본 브라우저로 열기':android?'Chrome으로 열기':'주소 복사');
     var x=el('button',{'class':'x',type:'button'},'그냥 보기');
     /* 미리보기용 inapp 값은 넘기지 않고, 광고 유입 값(utm 등)은 그대로 넘긴다 */
     var query=location.search.replace(/([?&])inapp=[^&]*&?/,'$1').replace(/[?&]$/,'');
-    var here=location.origin+location.pathname+query;
+    var here=location.origin+location.pathname+query+location.hash;
     function fit(){root.style.setProperty('--inapp-h',(bar.isConnected?bar.offsetHeight:0)+'px')}
+    function copyHere(){
+      copyText(here)
+        .then(function(){msg.textContent='주소를 복사했습니다. Safari를 열고 주소창에 붙여 넣어 주세요.'})
+        .catch(function(){msg.textContent='복사가 막혀 있습니다. 화면의 ··· 메뉴에서 "Safari로 열기"를 눌러 주세요.'})
+        .then(fit);
+    }
     go.addEventListener('click',function(){
+      if(kakao){
+        location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(here);
+        setTimeout(function(){
+          if(document.visibilityState!=='visible')return;
+          if(android){msg.textContent='브라우저가 열리지 않으면 화면의 ⋮ 메뉴에서 "다른 브라우저로 열기"를 눌러 주세요.';fit()}
+          else copyHere();
+        },1500);
+        return;
+      }
       if(android){
         location.href='intent://'+location.host+location.pathname+query+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(here)+';end';
         setTimeout(function(){msg.textContent='Chrome이 열리지 않으면 화면의 ⋮ 메뉴에서 "다른 브라우저로 열기"를 눌러 주세요.';fit()},1500);
         return;
       }
-      copyText(here)
-        .then(function(){msg.textContent='주소를 복사했습니다. Safari를 열고 주소창에 붙여 넣어 주세요.'})
-        .catch(function(){msg.textContent='복사가 막혀 있습니다. 화면의 ··· 메뉴에서 "Safari로 열기"를 눌러 주세요.'})
-        .then(fit);
+      copyHere();
     });
     x.addEventListener('click',function(){bar.remove();fit();window.removeEventListener('resize',fit)});
     bar.appendChild(msg);bar.appendChild(go);bar.appendChild(x);
@@ -170,13 +193,16 @@
       $all('body > *').forEach(function(n){if(n!==lb)n.inert=on});
       document.body.classList.toggle('lock',on);
     }
-    function close(){
+    /* 휴대폰 뒤로 가기가 사이트를 떠나지 않고 이 창만 닫도록 기록을 한 칸 남긴다 */
+    function close(viaPop){
       if(lb.hidden)return;
       lb.hidden=true;box.textContent='';setInert(false);
       if(last)last.focus();
+      if(viaPop!==true&&history.state&&history.state.lb)history.back();
     }
     function open(from){
       var yt=from.getAttribute('data-yt'),title=from.getAttribute('data-t')||'';
+      try{history.pushState({lb:1},'')}catch(e){/* 기록을 못 남겨도 창은 연다 */}
       var fr=el('div',{'class':yt?'fr yt':'fr'});
       if(yt){
         fr.appendChild(el('iframe',{
@@ -191,8 +217,12 @@
       lb.setAttribute('aria-label',title||'크게 보기');
       last=from;lb.hidden=false;setInert(true);closeBtn.focus();
     }
-    lb.addEventListener('click',function(e){if(e.target===lb||e.target===box||e.target===closeBtn)close()});
+    lb.addEventListener('click',function(e){
+      var t=e.target;
+      if(t===lb||t===box||t===closeBtn||(t.classList&&t.classList.contains('fr')&&!t.classList.contains('yt')))close();
+    });
     document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
+    window.addEventListener('popstate',function(){close(true)});
     triggers.forEach(function(t){
       t.addEventListener('click',function(e){
         /* 새 탭으로 열려는 클릭은 그대로 둔다 */
@@ -205,14 +235,23 @@
 
   /* 제작 의뢰서 1·2단계: 고른 항목마다 담당자와 공간을 보여 준다 */
   function mountOrder(){
-    var chips=$('#chips'),assign=$('#assign'),need=$('#need');
+    var chips=$('#chips'),assign=$('#assign'),need=$('#need'),sum=$('#sum'),preset=$('#preset'),topic=$('#topic');
     if(!chips||!assign||!need)return;
     var picked=DEFAULT_PICKED.slice();
+    /* 처음 골라 둔 네 항목은 보여주기용이다. 방문자가 칩을 건드리기 전에는 문의 내용에 넣지 않는다 */
+    var touched=false;
+    var buttons={};
     function isOn(id){return picked.indexOf(id)>-1}
+    function touch(){
+      touched=true;
+      if(preset)preset.hidden=true;
+      Object.keys(buttons).forEach(function(id){buttons[id].setAttribute('aria-pressed',String(isOn(id)))});
+    }
     function render(){
       var rows=ITEMS.filter(function(it){return isOn(it[0])});
-      need.value=rows.map(function(it){return it[1]}).join(', ');
+      need.value=touched?rows.map(function(it){return it[1]}).join(', '):'';
       assign.textContent='';
+      if(sum)sum.textContent='';
       if(!rows.length){
         assign.appendChild(el('p',{'class':'empty'},'위에서 항목을 고르면 담당자와 공간이 여기에 뜹니다.'));
         return;
@@ -226,21 +265,32 @@
       });
       table.appendChild(el('thead',{})).appendChild(head);
       table.appendChild(body);
-      var sum=el('p',{'class':'sum'});
-      sum.appendChild(el('b',{},String(rows.length)));
-      sum.appendChild(document.createTextNode('개 항목, 외부 업체 '));
-      sum.appendChild(el('b',{},'0'));
-      sum.appendChild(document.createTextNode('곳, 견적서 한 장.'));
-      assign.appendChild(table);assign.appendChild(sum);
+      assign.appendChild(table);
+      /* 표 전체 대신 합계 한 줄만 스크린리더가 읽도록 role=status 노드에 넣는다 */
+      if(sum){
+        sum.appendChild(el('b',{},String(rows.length)));
+        sum.appendChild(document.createTextNode('개 항목, 외부 업체 '));
+        sum.appendChild(el('b',{},'0'));
+        sum.appendChild(document.createTextNode('곳, 견적서 한 장.'));
+      }
     }
     ITEMS.forEach(function(it){
       var b=el('button',{type:'button','aria-pressed':String(isOn(it[0]))},it[1]);
+      buttons[it[0]]=b;
       b.addEventListener('click',function(){
         picked=isOn(it[0])?picked.filter(function(x){return x!==it[0]}):picked.concat(it[0]);
-        b.setAttribute('aria-pressed',String(isOn(it[0])));
-        render();
+        if(topic)topic.value='';
+        touch();render();
       });
       chips.appendChild(b);
+    });
+    /* 밴드클럽처럼 제작 항목이 아닌 문의는 칩을 비우고 문의 제목만 바꾼다 */
+    $all('[data-topic]').forEach(function(a){
+      a.addEventListener('click',function(){
+        picked=[];
+        if(topic)topic.value=a.getAttribute('data-topic');
+        touch();render();
+      });
     });
     render();
   }
@@ -250,7 +300,7 @@
     function v(n){var f=form.elements[n];return f?String(f.value||'').trim():''}
     var missing=['org','who'].filter(function(n){return !v(n)});
     if(missing.length)return {missing:missing};
-    var lines=['[테넷 제작 문의]','소속: '+v('org'),'담당: '+v('who')];
+    var lines=[v('topic')?'[테넷 '+v('topic')+' 문의]':'[테넷 제작 문의]','소속: '+v('org'),'담당: '+v('who')];
     if(v('need'))lines.push('필요: '+v('need'));
     if(v('msg'))lines.push('내용: '+v('msg'));
     return {text:lines.join('\n')};
@@ -259,7 +309,7 @@
     var form=$('form[data-inq]');
     if(!form)return;
     var out=$('[data-ok]',form),sms=$('[data-sms]',form),cp=$('[data-copy]',form);
-    function say(t){if(out)out.textContent=t}
+    function say(t,ok){if(out){out.textContent=t;out.classList.toggle('good',!!ok)}}
     /* 보낼 수 있으면 문안을, 아니면 null을 돌려주고 빠진 칸을 표시한다 */
     function ready(){
       var r=readForm(form);
@@ -267,39 +317,62 @@
       if(!r.missing)return r.text;
       r.missing.forEach(function(n){form.elements[n].setAttribute('aria-invalid','true')});
       form.elements[r.missing[0]].focus();
-      say('회사·소속과 연락처를 적어 주세요.');
+      say('회사·소속(개인은 이름)과 연락처를 적어 주세요.');
       return null;
     }
     form.addEventListener('submit',function(e){e.preventDefault()});
+    /* 입력칸에서 Enter(모바일 키보드의 '다음')는 다음 칸으로. 한글 조합 중인 Enter는 건드리지 않는다 */
+    var nextOf={org:'who',who:'msg'};
+    form.addEventListener('keydown',function(e){
+      var t=e.target;
+      if(e.key!=='Enter'||t.tagName!=='INPUT'||e.isComposing||e.keyCode===229)return;
+      var next=form.elements[nextOf[t.name]];
+      if(next){e.preventDefault();next.focus()}
+    });
     form.addEventListener('input',function(e){
       if(e.target.getAttribute&&e.target.getAttribute('aria-invalid'))e.target.removeAttribute('aria-invalid');
     });
     if(sms)sms.addEventListener('click',function(){
       var text=ready();if(!text)return;
       location.href='sms:'+TEL+'?&body='+encodeURIComponent(text);
-      say('문자 앱이 열리지 않으면 "내용 복사"를 눌러 카카오톡이나 메일로 보내 주세요.');
+      say('문자 앱에서 전송을 누르면 접수됩니다. 앱이 열리지 않으면 "내용 복사"를 눌러 주세요.',true);
     });
     if(cp)cp.addEventListener('click',function(){
       var text=ready();if(!text)return;
       copyText(text)
-        .then(function(){say('복사했습니다. '+TEL_TEXT+' 문자나 카카오톡에 붙여 넣어 주세요.')})
+        .then(function(){say('복사했습니다. '+TEL_TEXT+' 문자나 카카오톡, 인스타그램 DM(@tenet_ent)에 붙여 넣어 주세요.',true)})
         .catch(function(){say('복사가 막혀 있습니다. '+TEL_TEXT+'으로 전화 주세요.')});
     });
   }
 
-  /* D-day: 공연 첫날이 확정되면 #dday의 data-date에 YYYY-MM-DD를 넣는다 */
+  /* D-day: #dday의 data-date(첫날)와 data-end(마지막 날)에 YYYY-MM-DD를 넣는다. 한국 시간 기준 */
+  function kstDay(iso){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(iso||''))return NaN;
+    /* UTC 자정으로 읽어 today(한국 시간을 9시간 당긴 값)와 같은 기준의 날짜 번호를 만든다 */
+    return Math.floor(Date.parse(iso+'T00:00:00Z')/864e5);
+  }
   function mountDday(){
     var node=$('#dday');
     if(!node||!node.dataset.date)return;
-    var t=new Date(node.dataset.date+'T00:00:00+09:00');
-    if(isNaN(t))return;
-    var d=Math.ceil((t-new Date())/864e5);
-    node.textContent=d>0?'D-'+d:(d===0?'D-Day':'');
+    var start=kstDay(node.dataset.date),end=kstDay(node.dataset.end||node.dataset.date);
+    if(isNaN(start)||isNaN(end))return;
+    var today=Math.floor((Date.now()+9*36e5)/864e5);
+    node.textContent=today<start?'D-'+(start-today):(today<=end?'오늘 공연':'');
+  }
+
+  /* 인쇄할 때 접힌 답변도 나오게 잠시 펼친다 */
+  function mountPrint(){
+    window.addEventListener('beforeprint',function(){
+      $all('details:not([open])').forEach(function(d){d.open=true;d.setAttribute('data-p','')});
+    });
+    window.addEventListener('afterprint',function(){
+      $all('details[data-p]').forEach(function(d){d.open=false;d.removeAttribute('data-p')});
+    });
   }
 
   function init(){
     mountInApp();mountTopBar();mountMobileBar();mountLamp();
-    mountLightbox();mountOrder();mountForm();mountDday();
+    mountLightbox();mountOrder();mountForm();mountDday();mountPrint();
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
