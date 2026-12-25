@@ -78,7 +78,7 @@
     bar.addEventListener('focusout',function(e){if(open&&e.relatedTarget&&!bar.contains(e.relatedTarget))setOpen(false)});
     document.addEventListener('keydown',function(e){if(e.key==='Escape'&&open){setOpen(false);btn.focus()}});
     if(window.matchMedia){
-      var wide=window.matchMedia('(min-width:921px)');
+      var wide=window.matchMedia('(min-width:561px)');
       var onWide=function(m){if(m.matches&&open)setOpen(false)};
       if(wide.addEventListener)wide.addEventListener('change',onWide);else if(wide.addListener)wide.addListener(onWide);
     }
@@ -277,6 +277,8 @@
       copyText(text)
         .then(function(){say(app+' 창에서 전송을 누르면 접수됩니다. 창이 열리지 않으면 '+to+'로 붙여 넣어 보내 주세요. 내용은 이미 복사해 두었습니다.',true)})
         .catch(function(){say(app+' 창에서 전송을 누르면 접수됩니다. 창이 열리지 않으면 '+to+'로 직접 보내 주세요.',true)});
+      var web=$('#web');
+      if(web)web.hidden=app!=='메일'||(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches);
       location.href=url;
     }
     form.addEventListener('submit',function(e){e.preventDefault()});
