@@ -1,5 +1,5 @@
 /* 테넷 홈페이지. 서로 다른 두 서비스. 파랑은 데이터 녹음, 초록은 카피 제작, 남색은 회사 공통 */
-@font-face{font-family:"Tenet Sans";font-weight:400 900;font-style:normal;font-display:swap;src:url(fonts/tenet-sans.woff2?v=20261225i) format("woff2")}
+@font-face{font-family:"Tenet Sans";font-weight:400 900;font-style:normal;font-display:swap;src:url(fonts/tenet-sans.woff2?v=20261225j) format("woff2")}
 :root{
   --ink:#101C33;--mut:#526076;--line:#D3DAE4;--bg:#fff;--soft:#F2F5F9;--ac:#0C1A33;--ach:#1D3157;--deep:#0C1A33;--blue:#1B5CC4;--green:#0E3F34;--edge:#8492A6;
   --body:"Tenet Sans",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
@@ -78,6 +78,7 @@ h3{font-size:20px;line-height:1.45;letter-spacing:-.02em;font-weight:700}
 .data{--ac:var(--blue);--ach:#154A9F}
 .types{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(20px,3vw,48px);margin-top:64px}
 .types dt{padding-top:16px;border-top:2px solid var(--ink);font-size:22px;font-weight:700;letter-spacing:-.02em}.types dd{margin-top:8px;color:var(--mut)}
+.scope{margin-top:72px}.scope h3{font-size:24px}.scope .types{margin-top:22px}.scope .types dt{border-top-color:var(--ac);font-size:19px}
 .scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;text-align:left}
 .files table{font-size:15px}
