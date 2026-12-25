@@ -1,5 +1,5 @@
 /* 테넷 홈페이지. 남색 현장 사진 위 큰 제목, 아래로 두 주력 사업 */
-@font-face{font-family:"Tenet Sans";font-weight:400 900;font-style:normal;font-display:swap;src:url(fonts/tenet-sans.woff2?v=20261225f) format("woff2")}
+@font-face{font-family:"Tenet Sans";font-weight:400 900;font-style:normal;font-display:swap;src:url(fonts/tenet-sans.woff2?v=20261225g) format("woff2")}
 :root{
   --ink:#101C33;--mut:#526076;--line:#D3DAE4;--bg:#fff;--soft:#F2F5F9;--ac:#1B5CC4;--deep:#0C1A33;--edge:#8492A6;
   --body:"Tenet Sans",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
