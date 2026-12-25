@@ -1,5 +1,5 @@
 /* 테넷 홈페이지. 서로 다른 두 서비스. 파랑은 데이터 녹음, 초록은 카피 제작, 남색은 회사 공통 */
-@font-face{font-family:"Tenet Sans";font-weight:400 900;font-style:normal;font-display:swap;src:url(fonts/tenet-sans.woff2?v=20261225j) format("woff2")}
+@font-face{font-family:"Tenet Sans";font-weight:400 900;font-style:normal;font-display:swap;src:url(fonts/tenet-sans.woff2?v=20261225k) format("woff2")}
 :root{
   --ink:#101C33;--mut:#526076;--line:#D3DAE4;--bg:#fff;--soft:#F2F5F9;--ac:#0C1A33;--ach:#1D3157;--deep:#0C1A33;--blue:#1B5CC4;--green:#0E3F34;--edge:#8492A6;
   --body:"Tenet Sans",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
